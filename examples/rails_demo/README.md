@@ -25,7 +25,7 @@ bin/dev        # later: just start it (Puma with Solid Queue) on http://localhos
 This demo uses the gem from this repository (`gem "audio_cpp", path: "../.."` in its Gemfile). In your own app, take it from rubygems.org instead, and the library is built when Bundler installs the gem:
 
 ```ruby
-gem "audio_cpp", "~> 0.1"
+gem "audio_cpp", "~> 0.2"
 ```
 
 `bin/setup` builds the gem's library in the repository root (the Gemfile uses `gem "audio_cpp", path: "../.."`, and Bundler does not build extensions of path gems) with the three model families the demo uses; set `AUDIOCPP_LIB` to use a library you already have. `--skip-models` skips the download.

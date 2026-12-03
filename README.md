@@ -17,7 +17,7 @@ gem install audio_cpp
 or in a Gemfile:
 
 ```ruby
-gem "audio_cpp", "~> 0.1"
+gem "audio_cpp", "~> 0.2"
 ```
 
 The gem ships no prebuilt binary (see [docs/precompiled-gems.md](docs/precompiled-gems.md)): installing it fetches audio.cpp at a pinned commit, verifies the commit SHA, and builds `libaudiocpp` with CMake into the gem's directory. You need `cmake` (3.21+), `git` and a C++17 compiler (Debian/Ubuntu: `apt install cmake g++ git`; macOS: `xcode-select --install && brew install cmake`). `ninja` is used when present.
