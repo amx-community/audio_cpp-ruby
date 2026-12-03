@@ -1,0 +1,25 @@
+<% content_for :title, "Models" %>
+<h1>Models</h1>
+
+<h2>Library</h2>
+<% if @library[:error] %>
+  <p class="error"><%= @library[:error] %></p>
+<% else %>
+  <p>audio.cpp <%= @library[:version] %>, C ABI <%= @library[:abi] %>, <%= @library[:families] %> model families<br>
+  <span class="muted"><%= @library[:source] %></span></p>
+<% end %>
+
+<h2>Files</h2>
+<p class="muted">Downloaded by <code>bin/rails audio_cpp:models:fetch</code> into <code><%= Speech.models_dir_label %></code>, pinned to a revision and checked by SHA-256.</p>
+<table>
+  <tr><th>Model</th><th>File</th><th>Size</th><th>License</th><th>On disk</th></tr>
+  <% @models.each do |spec| %>
+    <tr>
+      <td><%= link_to spec.id, "https://huggingface.co/#{spec.repo}/tree/#{spec.revision}" %><br><span class="muted"><%= spec.family %></span></td>
+      <td><code><%= spec.file_name %></code><br><span class="muted"><%= spec.revision[0, 7] %></span></td>
+      <td><%= number_to_human_size(spec.size) %></td>
+      <td><%= spec.license %></td>
+      <td><%= Speech.available?(spec.id) ? "yes" : "no" %></td>
+    </tr>
+  <% end %>
+</table>

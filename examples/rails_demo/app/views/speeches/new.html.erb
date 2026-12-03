@@ -1,0 +1,17 @@
+<% content_for :title, "Speak" %>
+<h1>Speak</h1>
+<p class="muted">GigaEdge TTS reads Russian text. The phrase is synthesized in the request; repeated phrases come from the cache.</p>
+
+<%= form_with url: speech_path, method: :get, data: { controller: "speak", action: "submit->speak#play", turbo: false } do |form| %>
+  <div>
+    <%= form.text_area :text, rows: 3, maxlength: SpeechesController::MAX_CHARS, required: true,
+      value: "Привет! Это синтез речи прямо из Ruby.", data: { speak_target: "text" } %>
+  </div>
+  <div>
+    <%= form.label :voice, "Voice" %>
+    <%= form.select :voice, SpeechesController::VOICES.invert %>
+  </div>
+  <%= form.submit "Speak" %>
+  <audio controls data-speak-target="audio"></audio>
+  <p class="error" data-speak-target="error"></p>
+<% end %>

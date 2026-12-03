@@ -1,0 +1,32 @@
+<div id="<%= dom_id(transcription, :result) %>">
+  <% case transcription.status %>
+  <% when "queued", "processing" %>
+    <p class="muted" data-status="<%= transcription.status %>">
+      <%= transcription.status == "queued" ? "Waiting for a worker…" : "Transcribing…" %>
+    </p>
+  <% when "failed" %>
+    <p class="error" data-status="failed"><%= transcription.error %></p>
+  <% when "done" %>
+    <p class="muted" data-status="done"><%= number_with_precision(transcription.duration, precision: 1) %> s of audio. Click a word to hear it.</p>
+    <% if transcription.turns.any? %>
+      <h2>Speakers</h2>
+      <% transcription.turns.each do |turn| %>
+        <p class="turn">
+          <span class="speaker"><%= turn["speaker"] %></span>
+          <span class="words"><%= tag.span "#{format("%.1f", turn["start"])} s", class: "muted", data: { action: "click->player#seek", player_time_param: turn["start"] } %></span>
+          <%= turn["text"] %>
+        </p>
+      <% end %>
+    <% end %>
+    <h2>Text</h2>
+    <p class="words" id="transcript">
+      <% if transcription.words.any? %>
+        <% transcription.words.each do |word| %>
+          <%= tag.span word["text"], title: "#{word["start"]}–#{word["end"]} s", data: { action: "click->player#seek", player_time_param: word["start"] } %>
+        <% end %>
+      <% else %>
+        <%= transcription.text %>
+      <% end %>
+    </p>
+  <% end %>
+</div>

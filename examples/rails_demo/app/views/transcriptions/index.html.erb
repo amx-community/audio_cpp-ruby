@@ -1,0 +1,28 @@
+<% content_for :title, "Transcribe" %>
+<h1>Transcribe</h1>
+<p class="muted">Any audio or video file ffmpeg can read, up to <%= Speech::MAX_SECONDS / 60 %> minutes. GigaAM-v4 recognizes Russian and English.</p>
+
+<%= form_with model: @transcription do |form| %>
+  <% @transcription.errors.full_messages.each do |message| %>
+    <p class="error"><%= message %></p>
+  <% end %>
+  <div><%= form.file_field :audio, accept: "audio/*,video/*" %></div>
+  <div>
+    <%= form.check_box :speakers %>
+    <%= form.label :speakers, "Speakers (diarization: who spoke when)" %>
+  </div>
+  <%= form.submit "Transcribe" %>
+<% end %>
+
+<% if @transcriptions.any? %>
+  <h2>Recent</h2>
+  <table>
+    <% @transcriptions.each do |transcription| %>
+      <tr>
+        <td><%= link_to transcription.audio.filename, transcription %></td>
+        <td><%= transcription.status %></td>
+        <td class="muted"><%= time_ago_in_words(transcription.created_at) %> ago</td>
+      </tr>
+    <% end %>
+  </table>
+<% end %>

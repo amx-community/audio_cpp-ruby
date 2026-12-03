@@ -1,0 +1,9 @@
+<% content_for :title, @transcription.audio.filename.to_s %>
+<%= turbo_stream_from @transcription %>
+
+<h1><%= @transcription.audio.filename %></h1>
+<div data-controller="player">
+  <%= audio_tag rails_blob_path(@transcription.audio), controls: true, preload: "metadata", data: { player_target: "audio" } %>
+  <%= render "result", transcription: @transcription %>
+</div>
+<p><%= link_to "Transcribe another file", root_path %></p>

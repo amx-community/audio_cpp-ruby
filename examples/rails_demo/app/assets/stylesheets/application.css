@@ -1,0 +1,16 @@
+/* Plain styles: enough to read the pages, nothing more. */
+body { font-family: system-ui, sans-serif; margin: 0; color: #1f2328; background: #fff; }
+nav { display: flex; gap: 1.25rem; align-items: baseline; padding: 0.75rem 1rem; border-bottom: 1px solid #d0d7de; }
+main { max-width: 52rem; margin: 0 auto; padding: 1rem; }
+form > div { margin-bottom: 0.75rem; }
+textarea { width: 100%; font: inherit; }
+audio { width: 100%; margin: 0.5rem 0; }
+table { border-collapse: collapse; width: 100%; }
+td, th { text-align: left; padding: 0.25rem 0.5rem; border-bottom: 1px solid #eaeef2; vertical-align: top; }
+.muted { color: #656d76; }
+.error { color: #b42318; }
+.words span { cursor: pointer; border-radius: 3px; padding: 0 1px; }
+.words span:hover { background: #ddf4ff; }
+.turn { margin: 0.4rem 0; }
+.speaker { display: inline-block; min-width: 1.5rem; font-weight: bold; }
+code { font-size: 0.9em; }

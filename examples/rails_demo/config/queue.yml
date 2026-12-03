@@ -1,0 +1,11 @@
+# One worker thread: inference is CPU-bound and every job already uses all
+# the engine threads it is given (see app/models/speech.rb).
+development:
+  dispatchers:
+    - polling_interval: 1
+      batch_size: 500
+  workers:
+    - queues: "*"
+      threads: 1
+      processes: 1
+      polling_interval: 0.2

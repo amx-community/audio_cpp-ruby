@@ -1,0 +1,24 @@
+# SQLite everywhere. Development keeps Solid Queue and Solid Cable in their own
+# databases: jobs run in a process forked by Puma's solid_queue plugin, so
+# their Turbo Stream broadcasts must travel through the database.
+default: &default
+  adapter: sqlite3
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  timeout: 5000
+
+development:
+  primary:
+    <<: *default
+    database: storage/development.sqlite3
+  queue:
+    <<: *default
+    database: storage/development_queue.sqlite3
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *default
+    database: storage/development_cable.sqlite3
+    migrations_paths: db/cable_migrate
+
+test:
+  <<: *default
+  database: storage/test.sqlite3
