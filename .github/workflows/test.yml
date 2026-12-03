@@ -121,7 +121,7 @@ jobs:
           mkdir -p "$AUDIO_CPP_TEST_ASSETS"
           for clip in sample_16k.wav four_speaker_short.wav; do
             curl -fsSL -o "$AUDIO_CPP_TEST_ASSETS/$clip" \
-              "https://raw.githubusercontent.com/amx-community/audio.cpp/${{ steps.pin.outputs.commit }}/assets/resources/$clip"
+              "https://raw.githubusercontent.com/0xShug0/audio.cpp/${{ steps.pin.outputs.commit }}/assets/resources/$clip"
           done
 
       - name: Models

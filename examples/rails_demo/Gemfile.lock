@@ -1,7 +1,7 @@
 PATH
   remote: ../..
   specs:
-    audio_cpp (0.1.0)
+    audio_cpp (0.2.0)
       ffi (~> 1.15)
 
 GEM

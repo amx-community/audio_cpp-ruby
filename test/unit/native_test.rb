@@ -3,7 +3,8 @@
 require_relative "../test_helper"
 
 class NativeTest < Minitest::Test
-  # Every entry point of include/audiocpp.h at ABI 0.4.
+  # Every entry point of include/audiocpp.h at ABI 0.4. ABI 0.5 added
+  # audiocpp_stream_set_event_callback, which is deliberately not bound.
   ENTRY_POINTS = %i[
     audiocpp_abi_version audiocpp_build_version audiocpp_event_as_result audiocpp_event_free
     audiocpp_event_is_final audiocpp_event_voice_activity audiocpp_event_voice_activity_count audiocpp_last_error
@@ -42,7 +43,7 @@ class NativeTest < Minitest::Test
   def test_abi_version_matches_the_gem
     major, minor, = AudioCpp.abi_version.split(".").map(&:to_i)
     assert_equal AudioCpp::ABI_MAJOR, major
-    assert_operator minor, :>=, AudioCpp::ABI_MINOR
+    assert_operator minor, :>=, AudioCpp::ABI_MIN_MINOR
   end
 
   def test_abi_check_refuses_another_major
@@ -55,9 +56,10 @@ class NativeTest < Minitest::Test
     assert_raises(AudioCpp::AbiMismatchError) { AudioCpp::Native.check_abi!(0x000300) }
   end
 
-  def test_abi_check_accepts_a_newer_minor_and_any_patch
-    assert_equal 0x000507, AudioCpp::Native.check_abi!(0x000507)
+  def test_abi_check_accepts_0_4_0_5_and_newer_minors
+    assert_equal 0x000500, AudioCpp::Native.check_abi!(0x000500)
     assert_equal 0x000401, AudioCpp::Native.check_abi!(0x000401)
+    assert_equal 0x000907, AudioCpp::Native.check_abi!(0x000907)
   end
 
   def test_families_are_strings

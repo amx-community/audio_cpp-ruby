@@ -7,10 +7,12 @@ require "rbconfig"
 require "shellwords"
 
 module AudioCppBuild
-  # The audio.cpp commit this gem version is built and tested against.
-  GIT_URL = "https://github.com/amx-community/audio.cpp.git"
-  GIT_TAG = "amx-2026-12-02-97bf100"
-  COMMIT = "dd52d2f1431c9434ffe9b7d3edbba4e47034f9c8"
+  # The audio.cpp commit this gem version is built and tested against:
+  # upstream main (no release tag carries the families this gem tests), fetched
+  # by its SHA. Intel AMX users can build the amx-community fork instead, see
+  # the README.
+  GIT_URL = "https://github.com/0xShug0/audio.cpp.git"
+  COMMIT = "c3ff640dba79c584936e1ce6aa058770ff8fc0c9"
 
   class BuildError < StandardError; end
 
@@ -28,9 +30,9 @@ module AudioCppBuild
   #                         model targets, e.g. "gigaam_asr,nemotron_3_diar"
   #   AUDIOCPP_SOURCE_DIR   build this existing checkout instead of fetching
   #   AUDIOCPP_GIT_URL      fetch from another remote or a local mirror
-  #   AUDIOCPP_GIT_REF      tag or branch to fetch (default: the pinned tag)
-  #   AUDIOCPP_COMMIT       full SHA the fetched ref must resolve to; alone,
-  #                         it is fetched directly
+  #   AUDIOCPP_GIT_REF      tag or branch to fetch (default: AUDIOCPP_COMMIT itself)
+  #   AUDIOCPP_COMMIT       full SHA the fetched ref must resolve to (default:
+  #                         the pinned COMMIT)
   #   AUDIOCPP_BUILD_DIR    keep sources and the build tree here (reused by
   #                         later builds); by default a temporary tree is
   #                         deleted once the library is installed
@@ -93,8 +95,9 @@ module AudioCppBuild
     def fetch
       url = @env.fetch("AUDIOCPP_GIT_URL", GIT_URL)
       commit = @env.fetch("AUDIOCPP_COMMIT", COMMIT)
-      # A commit given without a ref is fetched by its SHA (GitHub allows that).
-      ref = @env.fetch("AUDIOCPP_GIT_REF") { @env.key?("AUDIOCPP_COMMIT") ? commit : GIT_TAG }
+      # Without a ref the commit is fetched by its SHA (GitHub serves any reachable one).
+      ref = @env["AUDIOCPP_GIT_REF"].to_s.strip
+      ref = commit if ref.empty?
       raise BuildError, "AUDIOCPP_COMMIT must be a full 40-character SHA, got #{commit.inspect}" unless commit.match?(/\A\h{40}\z/)
 
       source = File.join(@work_dir, "audio.cpp")

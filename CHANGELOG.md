@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- The default engine is upstream audio.cpp `c3ff640d` (main, 2026-12-03; C ABI 0.5), fetched by commit SHA and verified. The amx-community fork stays available for Intel AMX through `AUDIOCPP_GIT_URL`, `AUDIOCPP_GIT_REF` and `AUDIOCPP_COMMIT` (README, "Intel AMX (optional)").
+- Expected C ABI 0.5; libraries with ABI 0.4 are still accepted. `audiocpp_stream_set_event_callback` (new in 0.5) is not bound; streaming stays pull-based.
+
 ## 0.1.0 (2026-12-03)
 
 - First version: FFI bindings to every function of audio.cpp's C API (ABI 0.4), with an ABI check at load.

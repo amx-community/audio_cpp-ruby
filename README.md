@@ -27,7 +27,7 @@ By default the gem builds a short list of popular families (about 1.5 minutes wi
 | Family | What |
 |---|---|
 | `gigaam_asr` | GigaAM v3/v4/Multilingual speech recognition, offline and streaming |
-| `crisperwhisper` | Whisper (`openai/whisper-*` checkpoints, e.g. large-v3-turbo) and CrisperWhisper, offline and streaming |
+| `crisperwhisper` | CrisperWhisper 2.0, a Whisper model for verbatim transcription, offline and streaming (plain `openai/whisper-*` checkpoints run on this family only in the AMX fork, see below) |
 | `parakeet_tdt` | NVIDIA Parakeet-TDT, offline and streaming |
 | `nemotron_3_diar` | Nemotron 3 Diarization (who spoke when) |
 | `kokoro_tts` | Kokoro 82M text to speech (most languages need eSpeak-ng data, see audio.cpp's `docs/espeak_phonemizer.md`) |
@@ -118,7 +118,7 @@ end
 
 ```ruby
 model.session(options: {"gigaam_asr.head" => "raw"})          # lowercase, no punctuation
-session.transcribe(audio, language: "es", options: {"hotwords" => "Kubernetes, Puma"})
+session.transcribe(audio, language: "es")                     # Multilingual-v2's language hint
 model.options(:session).map(&:name)                           # what the model accepts
 ```
 
@@ -138,7 +138,7 @@ AudioCpp::Model.load("gigaam-v4-rnnt-q8_0.gguf") do |model|
 end
 ```
 
-Events carry what is new since the previous event. Text a model decodes only when the stream ends is in the `Result` of `finish`, not in an event, so take the final transcript from there. For a whole file there is a shortcut that pushes the model's preferred chunks:
+Events carry what is new since the previous event. Text a model decodes only when the stream ends is in the `Result` of `finish`, not in an event, so take the final transcript from there. The gem pulls events (`audiocpp_stream_push` and `audiocpp_stream_next_event`); it does not bind the push-style `audiocpp_stream_set_event_callback` that C ABI 0.5 added. For a whole file there is a shortcut that pushes the model's preferred chunks:
 
 ```ruby
 result = session.stream_audio("speech.wav") { |event| print event.text }
@@ -305,7 +305,7 @@ audio.cpp loads GGUF files (and some families' original safetensors packages). P
 
 | Model | Family | Where |
 |---|---|---|
-| GigaAM-v4 RNN-T / CTC (Russian, English; offline and streaming) | `gigaam_asr` | [amx-community/GigaAM-v4-GGUF](https://huggingface.co/amx-community/GigaAM-v4-GGUF) |
+| GigaAM-v4 RNN-T (Russian, English; offline and streaming) | `gigaam_asr` | [amx-community/GigaAM-v4-GGUF](https://huggingface.co/amx-community/GigaAM-v4-GGUF) |
 | GigaAM v3, Multilingual, Multilingual-v2 | `gigaam_asr` | [audio-cpp/audio.cpp-gguf](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main/GigaAM-ASR-GGUF) |
 | GigaEdge TTS (Russian, two voices) | `gigaedge_tts` | [amx-community/GigaEdge-TTS-GGUF](https://huggingface.co/amx-community/GigaEdge-TTS-GGUF) |
 | Nemotron 3 Diarization (up to 8 speakers) | `nemotron_3_diar` | [audio-cpp/Nemotron-3-Diarization-GGUF](https://huggingface.co/audio-cpp/Nemotron-3-Diarization-GGUF) |
@@ -333,12 +333,23 @@ Silero VAD ships with audio.cpp; the gem build installs it next to the library, 
 
 ## Platforms
 
-- Linux x86_64, CPU. The pinned audio.cpp is the [amx-community fork](https://github.com/amx-community/audio.cpp), which uses Intel AMX where the CPU has it (Sapphire Rapids and newer) and matches upstream elsewhere. The build also works against upstream `0xShug0/audio.cpp` (`AUDIOCPP_GIT_URL`, `AUDIOCPP_GIT_REF`, `AUDIOCPP_COMMIT`).
+- Linux x86_64, CPU. The gem builds upstream [0xShug0/audio.cpp](https://github.com/0xShug0/audio.cpp) at a pinned `main` commit; see "Intel AMX (optional)" below for the fork.
 - macOS arm64, CPU or Metal. The library is built with Metal (shaders embedded), but sessions run on the CPU unless you ask: `model.session(backend: "metal")`. The default backend is `"cpu"` on every platform.
 - Other backends (CUDA, Vulkan, ...) through `AUDIOCPP_CMAKE_ARGS`; untested by this gem.
 - Windows is not supported yet.
 
 Ruby 3.1 or newer.
+
+### Intel AMX (optional)
+
+The [amx-community fork](https://github.com/amx-community/audio.cpp) adds Intel AMX paths (Sapphire Rapids and newer Xeons; on other CPUs they stay off) and a few GigaAM and Whisper extras that are not upstream yet: GigaAM-v4 word confidence, hotwords and the `ctc` revision, plain `openai/whisper-*` checkpoints on the `crisperwhisper` family. Its texts are not always bit for bit those of upstream, because the AMX paths round to BF16 or INT8. To build the gem against it:
+
+```bash
+AUDIOCPP_GIT_URL=https://github.com/amx-community/audio.cpp.git AUDIOCPP_GIT_REF=amx-2026-12-02-97bf100 \
+AUDIOCPP_COMMIT=dd52d2f1431c9434ffe9b7d3edbba4e47034f9c8 gem install audio_cpp
+```
+
+The fork at that tag has C ABI 0.4, which this version of the gem still accepts.
 
 ## Development
 

@@ -28,15 +28,15 @@ module AudioCpp
     attach_function :audiocpp_abi_version, [], :uint32
 
     # Raises AbiMismatchError unless the loaded library has this gem's ABI
-    # major and at least its minor (docs/c_api.md, "Versioning").
+    # major and at least ABI_MIN_MINOR (docs/c_api.md, "Versioning").
     def self.check_abi!(version = audiocpp_abi_version)
       major = version >> 16
       minor = (version >> 8) & 0xff
-      return version if major == ABI_MAJOR && minor >= ABI_MINOR
+      return version if major == ABI_MAJOR && minor >= ABI_MIN_MINOR
 
       raise AbiMismatchError,
         "#{LIBRARY} has C ABI #{major}.#{minor}.#{version & 0xff}; " \
-        "audio_cpp #{VERSION} needs #{ABI_MAJOR}.#{ABI_MINOR} or a later #{ABI_MAJOR}.x"
+        "audio_cpp #{VERSION} needs #{ABI_MAJOR}.#{ABI_MIN_MINOR} or a later #{ABI_MAJOR}.x"
     end
     check_abi!
 
