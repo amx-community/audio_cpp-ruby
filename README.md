@@ -1,5 +1,7 @@
 # audio_cpp
 
+[![Gem Version](https://img.shields.io/gem/v/audio_cpp)](https://rubygems.org/gems/audio_cpp)
+
 Ruby bindings to [audio.cpp](https://github.com/0xShug0/audio.cpp), a C++/ggml runtime for audio models: speech recognition (offline and streaming), speaker diarization, text to speech and more, in-process, on the CPU or a GPU.
 
 The gem talks to audio.cpp's stable C API (`include/audiocpp.h`) through [FFI](https://github.com/ffi/ffi) and adds a small Ruby layer on top: models and sessions with deterministic cleanup, results as plain Ruby values, pull-based streaming, and a pure-Ruby WAV reader and writer.
@@ -12,7 +14,13 @@ Bindings to audio.cpp; not affiliated with its authors.
 gem install audio_cpp
 ```
 
-There is no prebuilt binary yet: `gem install` fetches audio.cpp at a pinned commit, verifies the commit SHA, and builds `libaudiocpp` with CMake into the gem's directory. You need `cmake` (3.21+), `git` and a C++17 compiler (Debian/Ubuntu: `apt install cmake g++ git`; macOS: `xcode-select --install && brew install cmake`). `ninja` is used when present.
+or in a Gemfile:
+
+```ruby
+gem "audio_cpp", "~> 0.1"
+```
+
+The gem ships no prebuilt binary (see [docs/precompiled-gems.md](docs/precompiled-gems.md)): installing it fetches audio.cpp at a pinned commit, verifies the commit SHA, and builds `libaudiocpp` with CMake into the gem's directory. You need `cmake` (3.21+), `git` and a C++17 compiler (Debian/Ubuntu: `apt install cmake g++ git`; macOS: `xcode-select --install && brew install cmake`). `ninja` is used when present.
 
 By default the gem builds a short list of popular families (about 1.5 minutes with 8 jobs on a recent x86 server; longer on a laptop):
 

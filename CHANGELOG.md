@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-03)
 
 - First version: FFI bindings to every function of audio.cpp's C API (ABI 0.4), with an ABI check at load.
 - `AudioCpp::Model`, `Session`, `Stream`: block forms, `#close`, GC finalizers without double frees; native calls serialised per model; long calls release the GVL.

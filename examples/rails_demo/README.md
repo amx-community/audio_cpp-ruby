@@ -22,6 +22,12 @@ bin/setup      # bundle, build libaudiocpp once, prepare the databases, download
 bin/dev        # later: just start it (Puma with Solid Queue) on http://localhost:3000
 ```
 
+This demo uses the gem from this repository (`gem "audio_cpp", path: "../.."` in its Gemfile). In your own app, take it from rubygems.org instead, and the library is built when Bundler installs the gem:
+
+```ruby
+gem "audio_cpp", "~> 0.1"
+```
+
 `bin/setup` builds the gem's library in the repository root (the Gemfile uses `gem "audio_cpp", path: "../.."`, and Bundler does not build extensions of path gems) with the three model families the demo uses; set `AUDIOCPP_LIB` to use a library you already have. `--skip-models` skips the download.
 
 Models are fetched by `bin/rails audio_cpp:models:fetch` (about 590 MB) into `storage/models`, or into `AUDIO_CPP_MODELS_DIR` when set. Each file is pinned to a Hugging Face commit and checked against its SHA-256 (`AudioCpp::Models` in the gem); an interrupted download resumes.
