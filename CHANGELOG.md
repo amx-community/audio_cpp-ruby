@@ -1,9 +1,10 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-03)
 
 - The default engine is upstream audio.cpp `c3ff640d` (main, 2026-12-03; C ABI 0.5), fetched by commit SHA and verified. The amx-community fork stays available for Intel AMX through `AUDIOCPP_GIT_URL`, `AUDIOCPP_GIT_REF` and `AUDIOCPP_COMMIT` (README, "Intel AMX (optional)").
 - Expected C ABI 0.5; libraries with ABI 0.4 are still accepted. `audiocpp_stream_set_event_callback` (new in 0.5) is not bound; streaming stays pull-based.
+- Behaviour changes against 0.1.0 (built from the fork): word confidence is 0 on upstream (only the fork reports it); GigaAM hotwords, the GigaAM CTC revision and plain openai/whisper checkpoints in `crisperwhisper` are fork additions — build the fork (README, "Intel AMX (optional)") if you need them. Transcripts, speaker turns and GigaEdge audio are byte-identical to 0.1.0 on the same models.
 
 ## 0.1.0 (2026-12-03)
 
