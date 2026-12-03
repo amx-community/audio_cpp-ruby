@@ -69,6 +69,8 @@ Only WAV is read by the gem (16-bit PCM or 32-bit float, any rate and channel co
 
 ### Round trip in one file
 
+https://github.com/user-attachments/assets/1f143105-a944-4cbc-a741-8dafef4c2d1b
+
 [`examples/round_trip.rb`](examples/round_trip.rb) downloads two models, synthesizes a Russian phrase with GigaEdge TTS,
 saves it and recognizes it again with GigaAM-v4 (about 50 lines, every step timed):
 
