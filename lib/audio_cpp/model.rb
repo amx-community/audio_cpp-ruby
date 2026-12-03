@@ -176,6 +176,35 @@ module AudioCpp
     end
 
     def load_model(path, selection, options)
+      family = selection[:family_hint]
+      raise UnsupportedFamilyError, missing_family_message(family) if family && !AudioCpp.families.include?(family.to_s)
+
+      call_load(path, selection, options)
+    rescue ModelLoadError => e
+      raise unless e.detail.to_s.include?("no registered model loader")
+
+      raise ModelLoadError.new("#{e.message}. #{unrecognized_file_hint}", operation: e.operation, status: e.status,
+        status_name: e.status_name, detail: e.detail)
+    end
+
+    def missing_family_message(family)
+      "family #{family} is not in this build of libaudiocpp (#{AudioCpp.families.size} families: " \
+        "#{AudioCpp.families.join(", ")}). Reinstall the gem with AUDIOCPP_MODELS=full, or with " \
+        "AUDIOCPP_MODELS=#{[built_models, family].compact.join(",")}"
+    end
+
+    def unrecognized_file_hint
+      "No family in this build recognized the file. If it belongs to one that is not built in " \
+        "(this build has #{AudioCpp.families.join(", ")}), reinstall the gem with AUDIOCPP_MODELS=full " \
+        "or a list that names it, or pass family:"
+    end
+
+    def built_models
+      models = AudioCpp.build_info&.fetch("models", nil)
+      models unless models.nil? || %w[full core].include?(models)
+    end
+
+    def call_load(path, selection, options)
       Registry.open do |registry|
         Options.open(options) do |options_pointer|
           strings = selection.transform_values { |value| value && FFI::MemoryPointer.from_string(value.to_s) }

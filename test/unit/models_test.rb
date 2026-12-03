@@ -98,6 +98,28 @@ class ModelsTest < Minitest::Test
     server&.stop
   end
 
+  def test_overrides
+    spec = AudioCpp::Models.spec("gigaam-v4", revision: "a" * 40, sha256: "b" * 64)
+    assert_equal "a" * 40, spec.revision
+    assert_nil spec.size
+    assert_includes spec.url, "/resolve/#{"a" * 40}/"
+    assert_equal "395373afe9eae8f21834bb8f43c3623c9da3c220", AudioCpp::Models.spec("gigaam-v4").revision
+    assert_raises(ArgumentError) { AudioCpp::Models.spec("gigaam-v4", revision: "c" * 40) }
+  end
+
+  def test_fetch_without_a_known_size
+    server = TinyServer.new(payload)
+    Dir.mktmpdir do |dir|
+      spec = spec_for(server)
+      spec.size = nil
+      path = AudioCpp::Models.fetch(spec, dir: dir)
+      assert_equal payload, File.binread(path)
+      assert AudioCpp::Models.installed?(spec, dir: dir)
+    end
+  ensure
+    server&.stop
+  end
+
   def test_checksum_mismatch_deletes_the_download
     server = TinyServer.new(payload)
     Dir.mktmpdir do |dir|

@@ -41,6 +41,7 @@ class ErrorsTest < Minitest::Test
       error = assert_raises(AudioCpp::Error) { AudioCpp::Model.load(path) }
       assert_includes [:load_failed, :unsupported_family, :invalid_argument], error.status
       refute_empty error.detail
+      assert_match(/AUDIOCPP_MODELS=full/, error.message) if error.detail.include?("no registered model loader")
     end
   end
 
@@ -48,8 +49,9 @@ class ErrorsTest < Minitest::Test
     Dir.mktmpdir do |dir|
       path = File.join(dir, "model.gguf")
       File.write(path, "x")
-      error = assert_raises(AudioCpp::Error) { AudioCpp::Model.load(path, family: "no_such_family") }
-      assert_includes [:unsupported_family, :load_failed, :invalid_argument], error.status
+      error = assert_raises(AudioCpp::UnsupportedFamilyError) { AudioCpp::Model.load(path, family: "no_such_family") }
+      assert_match(/family no_such_family is not in this build/, error.message)
+      assert_match(/AUDIOCPP_MODELS=full/, error.message)
     end
   end
 

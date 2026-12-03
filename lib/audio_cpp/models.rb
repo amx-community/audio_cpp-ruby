@@ -14,10 +14,12 @@ module AudioCpp
   #   path = AudioCpp::Models.fetch("gigaam-v4", dir: "models")
   #   AudioCpp::Model.load(path)
   #
-  # Any file works through a Spec of your own:
+  # Another revision of a catalog file needs its SHA-256 (the size is then
+  # not checked), and any file works through a Spec of your own:
   #
+  #   AudioCpp::Models.fetch("gigaam-v4", dir: "models", revision: "<commit>", sha256: "<hex>")
   #   spec = AudioCpp::Models::Spec.new(id: "x", repo: "org/repo", revision: "<commit>",
-  #     file: "model.gguf", size: 123, sha256: "<hex>")
+  #     file: "model.gguf", sha256: "<hex>")   # size: optional
   #   AudioCpp::Models.fetch(spec, dir: "models")
   module Models
     class ChecksumError < Error; end
@@ -64,12 +66,21 @@ module AudioCpp
       CATALOG
     end
 
-    # The catalog entry for `id`; raises KeyError for an unknown one.
-    def spec(id)
-      return id if id.is_a?(Spec)
+    # The catalog entry for `id` (or the Spec itself); raises KeyError for an
+    # unknown id. `revision:` and `sha256:` override the pinned ones; a new
+    # revision needs its SHA-256, and drops the size check unless `size:` is
+    # given too.
+    def spec(id, revision: nil, sha256: nil, size: nil)
+      base = id.is_a?(Spec) ? id : CATALOG.find { |spec| spec.id == id.to_s }
+      raise KeyError, "unknown model #{id.inspect}; known: #{CATALOG.map(&:id).join(", ")}" unless base
+      return base unless revision || sha256 || size
+      raise ArgumentError, "a new revision needs its sha256:" if revision && revision != base.revision && !sha256
 
-      CATALOG.find { |spec| spec.id == id.to_s } or
-        raise KeyError, "unknown model #{id.inspect}; known: #{CATALOG.map(&:id).join(", ")}"
+      changed = base.dup
+      changed.revision = revision if revision
+      changed.size = (revision || sha256) ? size : size || base.size
+      changed.sha256 = sha256 if sha256
+      changed
     end
 
     def path(id, dir:)
@@ -77,16 +88,22 @@ module AudioCpp
     end
 
     # True when the file is on disk with the pinned size (the hash is checked
-    # when it is downloaded, and again by #verify!).
+    # when it is downloaded, and again by #verify!). Without a known size, true
+    # when the file exists.
     def installed?(id, dir:)
-      File.size?(path(id, dir: dir)) == spec(id).size
+      expected = spec(id).size
+      actual = File.size?(path(id, dir: dir))
+      expected ? actual == expected : !actual.nil?
     end
 
-    # Raises ChecksumError unless the file has the pinned size and SHA-256.
+    # Raises ChecksumError unless the file has the pinned size (when known)
+    # and SHA-256.
     def verify!(id, file)
       spec = spec(id)
       actual_size = File.size?(file).to_i
-      raise ChecksumError, "#{file}: #{actual_size} bytes, expected #{spec.size}" unless actual_size == spec.size
+      if spec.size && actual_size != spec.size
+        raise ChecksumError, "#{file}: #{actual_size} bytes, expected #{spec.size}"
+      end
 
       actual = Digest::SHA256.file(file).hexdigest
       raise ChecksumError, "#{file}: SHA-256 #{actual}, expected #{spec.sha256}" unless actual == spec.sha256
@@ -95,10 +112,11 @@ module AudioCpp
     end
 
     # Downloads `id` (a catalog id or a Spec) into `dir` unless a verified copy
-    # is there, and returns its path. `progress` is called with
+    # is there, and returns its path. `revision:`, `sha256:` and `size:`
+    # override the catalog's (see #spec). `progress` is called with
     # `(bytes_done, bytes_total)` while downloading.
-    def fetch(id, dir:, progress: nil)
-      spec = spec(id)
+    def fetch(id, dir:, revision: nil, sha256: nil, size: nil, progress: nil)
+      spec = spec(id, revision: revision, sha256: sha256, size: size)
       target = path(spec, dir: dir)
       return target if installed?(spec, dir: dir) && verified?(spec, target)
 
@@ -126,7 +144,7 @@ module AudioCpp
       raise DownloadError, "too many redirects for #{uri}" if redirects > MAX_REDIRECTS
 
       offset = File.size?(part).to_i
-      offset = 0 if offset > total
+      offset = 0 if total && offset > total
       Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 30, read_timeout: 120) do |http|
         request = Net::HTTP::Get.new(uri)
         request["Range"] = "bytes=#{offset}-" if offset.positive?
@@ -134,8 +152,9 @@ module AudioCpp
           case response
           when Net::HTTPRedirection
             return download(URI.join(uri.to_s, response["location"]), part, total, progress, redirects + 1)
-          when Net::HTTPPartialContent then write_body(response, part, "ab", offset, total, progress)
-          when Net::HTTPOK then write_body(response, part, "wb", 0, total, progress)
+          when Net::HTTPPartialContent
+            write_body(response, part, "ab", offset, total || (offset + response.content_length.to_i), progress)
+          when Net::HTTPOK then write_body(response, part, "wb", 0, total || response.content_length.to_i, progress)
           when Net::HTTPRangeNotSatisfiable then nil # the .part is already complete
           else raise DownloadError, "GET #{uri}: HTTP #{response.code}"
           end

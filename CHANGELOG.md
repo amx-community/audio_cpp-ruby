@@ -9,4 +9,6 @@
 - `AudioCpp::Models`: pinned, SHA-256-checked, resumable downloads of the tested GGUFs.
 - `examples/rails_demo`: a Rails 8 demo app (not part of the gem).
 - Pure-Ruby WAV reader and writer (16-bit PCM, 32-bit float) and a linear resampler.
-- The gem builds libaudiocpp at install time from audio.cpp `amx-2026-12-02-97bf100` (`dd52d2f`), SHA-verified; `AUDIOCPP_LIB` skips the build.
+- The gem builds libaudiocpp at install time from audio.cpp `amx-2026-12-02-97bf100` (`dd52d2f`), SHA-verified: by default seven popular families (`AUDIOCPP_MODELS=full` for all, or a list); `AUDIOCPP_LIB` skips the build.
+- Loading a model of a family that is not built in says so and names the `AUDIOCPP_MODELS` to reinstall with; `AudioCpp.build_info`.
+- `AudioCpp::Models.fetch` takes `revision:`, `sha256:` and `size:` overrides.

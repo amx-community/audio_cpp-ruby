@@ -14,11 +14,18 @@ module AudioCppBuild
 
   class BuildError < StandardError; end
 
+  # Built when AUDIOCPP_MODELS is not set: popular speech families, a few
+  # minutes to build. Silero and MarbleNet VAD are always built in.
+  DEFAULT_MODELS = %w[
+    gigaam_asr crisperwhisper parakeet_tdt nemotron_3_diar kokoro_tts gigaedge_tts cosyvoice3
+  ].freeze
+
   # Fetches audio.cpp at a verified commit and builds libaudiocpp with CMake.
   #
   # Environment:
-  #   AUDIOCPP_MODELS       "full" (default), "core", or a comma-separated list
-  #                         of model targets, e.g. "gigaam_asr,nemotron_3_diar"
+  #   AUDIOCPP_MODELS       unset: DEFAULT_MODELS; "full": every family; "core":
+  #                         only the built-in VADs; or a comma-separated list of
+  #                         model targets, e.g. "gigaam_asr,nemotron_3_diar"
   #   AUDIOCPP_SOURCE_DIR   build this existing checkout instead of fetching
   #   AUDIOCPP_GIT_URL      fetch from another remote or a local mirror
   #   AUDIOCPP_GIT_REF      tag or branch to fetch (default: the pinned tag)
@@ -152,18 +159,25 @@ module AudioCppBuild
       end
     end
 
+    def models
+      requested = @env["AUDIOCPP_MODELS"].to_s.strip
+      requested.empty? ? DEFAULT_MODELS.join(",") : requested.delete(" ")
+    end
+
     def model_flags
-      models = @env.fetch("AUDIOCPP_MODELS", "full").strip
       case models
-      when "", "full" then ["-DAUDIOCPP_MODEL_SET=full"]
+      when "full" then ["-DAUDIOCPP_MODEL_SET=full"]
       when "core" then ["-DAUDIOCPP_MODEL_SET=core"]
       else ["-DAUDIOCPP_MODEL_SET=custom", "-DAUDIOCPP_MODELS=#{models.tr(",", ";")}"]
       end
     end
 
     def model_set_description
-      models = @env.fetch("AUDIOCPP_MODELS", "full").strip
-      (models.empty? || models == "full") ? "every model family (set AUDIOCPP_MODELS for a subset)" : "models: #{models}"
+      case models
+      when "full" then "every model family"
+      when DEFAULT_MODELS.join(",") then "the default families #{models} (AUDIOCPP_MODELS=full builds all)"
+      else "models: #{models}"
+      end
     end
 
     def compile(build)
@@ -193,7 +207,7 @@ module AudioCppBuild
     def write_build_info(source)
       info = {
         "commit" => head(source) || "unknown",
-        "models" => @env.fetch("AUDIOCPP_MODELS", "full"),
+        "models" => models,
         "native" => @env["AUDIOCPP_NATIVE"] != "0",
         "cmake_args" => @env["AUDIOCPP_CMAKE_ARGS"].to_s
       }

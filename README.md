@@ -14,11 +14,26 @@ gem install audio_cpp
 
 There is no prebuilt binary yet: `gem install` fetches audio.cpp at a pinned commit, verifies the commit SHA, and builds `libaudiocpp` with CMake into the gem's directory. You need `cmake` (3.21+), `git` and a C++17 compiler (Debian/Ubuntu: `apt install cmake g++ git`; macOS: `xcode-select --install && brew install cmake`). `ninja` is used when present.
 
-Building every model family takes a while (several minutes on a 16-core machine). To build only what you use:
+By default the gem builds a short list of popular families (about 1.5 minutes with 8 jobs on a recent x86 server; longer on a laptop):
+
+| Family | What |
+|---|---|
+| `gigaam_asr` | GigaAM v3/v4/Multilingual speech recognition, offline and streaming |
+| `crisperwhisper` | Whisper (`openai/whisper-*` checkpoints, e.g. large-v3-turbo) and CrisperWhisper, offline and streaming |
+| `parakeet_tdt` | NVIDIA Parakeet-TDT, offline and streaming |
+| `nemotron_3_diar` | Nemotron 3 Diarization (who spoke when) |
+| `kokoro_tts` | Kokoro 82M text to speech (most languages need eSpeak-ng data, see audio.cpp's `docs/espeak_phonemizer.md`) |
+| `gigaedge_tts` | GigaEdge TTS (Russian) |
+| `cosyvoice3` | CosyVoice3 text to speech and voice cloning |
+
+Silero VAD and MarbleNet VAD are always built in. Every family takes longer (about 5 minutes with 8 jobs on the same machine); a list builds exactly what it names:
 
 ```bash
-AUDIOCPP_MODELS=gigaam_asr,nemotron_3_diar,gigaedge_tts gem install audio_cpp
+AUDIOCPP_MODELS=full gem install audio_cpp
+AUDIOCPP_MODELS=gigaam_asr,nemotron_3_diar gem install audio_cpp
 ```
+
+`AudioCpp.families` lists what the installed library has, and `AudioCpp.build_info` how it was built. Loading a model of a family that is not built in raises an error that says so and which `AUDIOCPP_MODELS` to reinstall with.
 
 To use a `libaudiocpp` you built yourself (with `-DAUDIOCPP_BUILD_C_API=ON`), skip the build:
 
@@ -31,7 +46,7 @@ At run time the library is looked up in this order: `ENV["AUDIOCPP_LIB"]`, the c
 
 | Build variable | Meaning |
 |---|---|
-| `AUDIOCPP_MODELS` | `full` (default: every family), `core` (none but the built-in VADs), or a comma-separated list of model targets |
+| `AUDIOCPP_MODELS` | unset: the default list above; `full`: every family; `core`: only the built-in VADs; or a comma-separated list of model targets |
 | `AUDIOCPP_LIB` | use this library, skip the build |
 | `AUDIOCPP_JOBS` | parallel build jobs (default: processor count) |
 | `AUDIOCPP_NATIVE` | `0` for portable CPU kernels instead of `-march=native` |
@@ -264,20 +279,23 @@ The files these bindings are tested with can be downloaded by the gem, pinned to
 ```ruby
 AudioCpp::Models.catalog.map(&:id)   # => ["gigaam-v4", "gigaam-multilingual-v2", "nemotron-3-diarization", "gigaedge-tts"]
 path = AudioCpp::Models.fetch("gigaam-v4", dir: "models", progress: ->(done, total) { print "." })
+AudioCpp::Models.fetch("gigaam-v4", dir: "models", revision: "<commit>", sha256: "<sha256>")   # another revision
+AudioCpp::Models.fetch(AudioCpp::Models::Spec.new(id: "mine", repo: "org/repo", revision: "<commit>",
+  file: "model.gguf", sha256: "<sha256>"), dir: "models")                                     # any file
 ```
 
 Silero VAD ships with audio.cpp; the gem build installs it next to the library, and `AudioCpp.silero_vad_path` returns its path (for example for `"gigaam_asr.vad_model_path"`).
 
 ## Supported families
 
-`AudioCpp.families` lists what the loaded library was built with. A full build of the pinned commit has 164:
+`AudioCpp.families` lists what the loaded library was built with (the default build has the seven families above, the names Parakeet-TDT also answers to — `fluid_speech`, `haas_asr`, `phonon2_asr`, `underdog_bark3` — and the two VADs). A full build of the pinned commit (`AUDIOCPP_MODELS=full`) has 164:
 
 `ace_step`, `apollo`, `ast_audioset`, `audio8_asr`, `audio8_tts`, `audio_flamingo`, `audiosr`, `auk`, `breeze_tts`, `bs_roformer`, `builtin_audio_utils`, `canary_asr`, `ced`, `chatterbox`, `chatterbox_turbo`, `citrinet_asr`, `cohere_asr`, `confucius4_r2t2`, `confucius4_tts`, `controlfoley`, `cosyvoice3`, `crisperwhisper`, `dettato`, `ditto`, `dots_tts`, `dramabox`, `earshot_vad`, `echo_tts`, `edda_asr`, `f5_tts`, `firered_audio`, `firered_vad`, `fireredtts3`, `fish_audio`, `fish_drama3`, `fluid_speech`, `foundation_1`, `fun_asr_nano`, `gigaam_asr`, `gigaedge_tts`, `glm_tts`, `gradium_phonon`, `granite5asr`, `granite_speech5`, `haas_asr`, `heartmula`, `higgs_audio_stt`, `higgs_audio_tts`, `htdemucs`, `htdemucs_6stems`, `hviske_asr`, `hviske_asr_v6`, `index_echo`, `index_tts2`, `inflect_v2`, `irodori_tts`, `kale_tts`, `kitten_tts`, `kitten_tts2`, `kokoro_tts`, `kroko_asr`, `kugelaudio`, `latentsync`, `lfm2_audio`, `lfm3_audio`, `lfm_d1_omni`, `liveavatar`, `m5_tts`, `magenta_realtime_2`, `magpie_tts`, `marblenet_vad`, `maya1`, `meanvc2`, `mel_band_roformer`, `micro_wake_word`, `midashenglm_gen`, `ming3_audio`, `ming3_tts`, `minimax_h3`, `minimax_music3`, `miocodec`, `miotts`, `mira_tts`, `mms_forced_aligner`, `moonshine_asr`, `moss_soundeffect`, `moss_transcribe_diarize`, `moss_tts_local`, `moss_tts_nano`, `moss_tts_v15`, `moss_ttsd`, `moss_voicegen`, `mossformer2`, `mulacover`, `muscriptor`, `nemo_conformer_ctc`, `nemotron_3_diar`, `nemotron_asr`, `nemotron_transcribe`, `neutts`, `niagara_asr`, `omnivoice`, `open_wake_word`, `outetts`, `owsm`, `owsm_ctc`, `parakeet_tdt`, `personaplex`, `phonon2_asr`, `piper_tts`, `plapre`, `pocket_tts`, `pocket_tts_small`, `pulsevad`, `qwen3_asr`, `qwen3_forced_aligner`, `qwen3_tts`, `realtime_reuse`, `reuse`, `reverb`, `rosvot`, `rvc`, `sam_audio`, `samsone`, `sanotts`, `seed_vc`, `sense_asr`, `sheetsage2`, `sherpa_kws`, `sidon`, `silero_vad`, `smart_turn`, `soprano_tts`, `sopro_tts`, `sortformer_diar`, `sortformer_diar_v2`, `soulx_flashhead`, `soulx_singer`, `stable_audio`, `supertonic`, `talkinghead`, `tf_gridnet`, `tiny_voca`, `tone_color_vc`, `underdog_bark3`, `universr`, `vevo2`, `vibeasr`, `vibevoice`, `vibevoice_asr`, `vibevoice_asr_streaming`, `vieneu_v3_turbo`, `voice_isolator`, `voxcpm1`, `voxcpm2`, `voxmel_tts`, `voxtral_realtime`, `voxtral_tts`, `whistle_asr`, `xtts_v2`, `yue2`, `zipvoice`, `zonos2`, `zonos3`.
 
 ## Platforms
 
 - Linux x86_64, CPU. The pinned audio.cpp is the [amx-community fork](https://github.com/amx-community/audio.cpp), which uses Intel AMX where the CPU has it (Sapphire Rapids and newer) and matches upstream elsewhere. The build also works against upstream `0xShug0/audio.cpp` (`AUDIOCPP_GIT_URL`, `AUDIOCPP_GIT_REF`, `AUDIOCPP_COMMIT`).
-- macOS arm64 with Metal (`backend: "metal"`); the Metal shaders are embedded in the library.
+- macOS arm64, CPU or Metal. The library is built with Metal (shaders embedded), but sessions run on the CPU unless you ask: `model.session(backend: "metal")`. The default backend is `"cpu"` on every platform.
 - Other backends (CUDA, Vulkan, ...) through `AUDIOCPP_CMAKE_ARGS`; untested by this gem.
 - Windows is not supported yet.
 

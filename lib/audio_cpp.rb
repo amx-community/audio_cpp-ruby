@@ -62,6 +62,15 @@ module AudioCpp
       Native::LIBRARY
     end
 
+    # How the gem built the library ({"commit" => ..., "models" => ...}), read
+    # from BUILD_INFO next to it; nil for a library from elsewhere.
+    def build_info
+      path = File.join(File.dirname(library_path), "BUILD_INFO")
+      return nil unless File.file?(path)
+
+      File.readlines(path, chomp: true).to_h { |line| line.split("=", 2) }
+    end
+
     # The Silero VAD weights installed next to the library by the gem build,
     # or nil. Some families take it as an option, e.g.
     # `"gigaam_asr.vad_model_path" => AudioCpp.silero_vad_path`.
