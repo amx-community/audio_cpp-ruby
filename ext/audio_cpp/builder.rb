@@ -191,10 +191,7 @@ module AudioCppBuild
       raise BuildError, "the build finished but #{library} is missing" unless File.exist?(library)
 
       FileUtils.mkdir_p(@install_dir)
-      target = File.join(@install_dir, self.class.library_name)
-      FileUtils.rm_f(target)
-      # Copy the real file, not the symlink chain.
-      FileUtils.cp(File.realpath(library), target)
+      target = install_library_chain(library)
       vad = File.join(source, "assets", "framework", "models", "silero_vad")
       if File.directory?(vad)
         FileUtils.mkdir_p(File.join(@install_dir, "assets", "framework", "models"))
@@ -202,6 +199,24 @@ module AudioCppBuild
       end
       write_build_info(source)
       log "installed #{target}"
+    end
+
+    # Recreates CMake's layout: the real, versioned file and the symlinks that
+    # lead to it (libaudiocpp.so -> .so.0 -> .so.0.1.0 on Linux,
+    # libaudiocpp.dylib -> .0.dylib -> .0.1.0.dylib on macOS), so the SONAME /
+    # install name inside the library names a file that exists.
+    def install_library_chain(library)
+      links = []
+      current = library
+      while File.symlink?(current)
+        links << [File.basename(current), File.basename(File.readlink(current))]
+        current = File.expand_path(File.readlink(current), File.dirname(current))
+      end
+      real = File.join(@install_dir, File.basename(current))
+      ([File.basename(current)] + links.map(&:first)).each { |name| FileUtils.rm_f(File.join(@install_dir, name)) }
+      FileUtils.cp(current, real)
+      links.each { |name, target| File.symlink(target, File.join(@install_dir, name)) }
+      File.join(@install_dir, self.class.library_name)
     end
 
     def write_build_info(source)

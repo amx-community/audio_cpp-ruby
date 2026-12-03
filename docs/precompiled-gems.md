@@ -11,7 +11,7 @@ Today `gem install audio_cpp` builds libaudiocpp from source, which needs CMake 
 ## Pipeline (GitHub Actions)
 
 1. A tag `v*` triggers a release workflow (actions pinned to full SHAs, `permissions: contents: read` for the build jobs).
-2. One job per platform runs `rake compile` with `AUDIOCPP_NATIVE=0` and the full model set, then `rake native:gem` (to be written): copies the gemspec, sets `spec.platform`, drops `spec.extensions`, adds `lib/audio_cpp/native/**` (library, CPU plugins, Silero VAD, `BUILD_INFO`) to `spec.files`, and builds `audio_cpp-<version>-<platform>.gem`.
+2. One job per platform runs `rake compile` with `AUDIOCPP_NATIVE=0` and the full model set (the library is installed as CMake lays it out: the versioned file plus its SONAME / install-name symlinks; check that RubyGems keeps the symlinks, or ship the versioned name only), then `rake native:gem` (to be written): copies the gemspec, sets `spec.platform`, drops `spec.extensions`, adds `lib/audio_cpp/native/**` (library, CPU plugins, Silero VAD, `BUILD_INFO`) to `spec.files`, and builds `audio_cpp-<version>-<platform>.gem`.
 3. Each platform gem is installed into a clean runner and the unit tests run against it (no compiler on the path, to prove nothing is built).
 4. The `.gem` files are uploaded as workflow artifacts. Publishing stays manual: the maintainer downloads them, checks them and runs `gem push` with MFA. No RubyGems credentials live in CI.
 

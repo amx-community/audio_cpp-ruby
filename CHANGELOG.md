@@ -12,3 +12,4 @@
 - The gem builds libaudiocpp at install time from audio.cpp `amx-2026-12-02-97bf100` (`dd52d2f`), SHA-verified: by default seven popular families (`AUDIOCPP_MODELS=full` for all, or a list); `AUDIOCPP_LIB` skips the build.
 - Loading a model of a family that is not built in says so and names the `AUDIOCPP_MODELS` to reinstall with; `AudioCpp.build_info`.
 - `AudioCpp::Models.fetch` takes `revision:`, `sha256:` and `size:` overrides.
+- The library is installed as CMake lays it out (versioned file plus symlinks), so its SONAME / install name points at a real file.
