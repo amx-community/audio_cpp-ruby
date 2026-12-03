@@ -67,6 +67,35 @@ Only WAV is read by the gem (16-bit PCM or 32-bit float, any rate and channel co
 
 ## Quick start
 
+### Round trip in one file
+
+[`examples/round_trip.rb`](examples/round_trip.rb) downloads two models, synthesizes a Russian phrase with GigaEdge TTS,
+saves it and recognizes it again with GigaAM-v4 (about 50 lines, every step timed):
+
+```bash
+gem install audio_cpp
+ruby examples/round_trip.rb     # models go to ./models; MODELS=dir to reuse a folder
+```
+
+A first run on a MacBook Air M1 (the downloads take most of it; a second run starts in under a second):
+
+```
+[13:42:43] 1. Models in /Users/you/models
+   gigaedge-tts: 207 of 207 MB
+[13:43:04]    gigaedge-tts-f16.gguf, 207 MB
+   gigaam-v4: 270 of 270 MB
+[13:43:31]    gigaam-v4-rnnt-q8_0.gguf, 270 MB
+[13:43:31]    done in 47.8 s
+[13:43:31] 2. Synthesizing «Привет! Это проверка синтеза и распознавания речи.»
+[13:43:34]    done in 3.4 s
+[13:43:34] 3. Saved /Users/you/demo.wav (4.0 s of speech)
+[13:43:34] 4. Recognizing it
+[13:43:34]    done in 0.5 s
+[13:43:34]    «Привет! Это проверка синтеза и распознавания речи.»
+```
+
+The synthesized phrase from that run: [`examples/round_trip-demo.wav`](examples/round_trip-demo.wav) (4 s, 24 kHz).
+
 ### Speech recognition
 
 ```ruby
