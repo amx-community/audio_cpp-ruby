@@ -62,6 +62,7 @@ jobs:
       - name: Package
         if: matrix.os == 'ubuntu-latest' && matrix.ruby == '3.4'
         run: |
+          mkdir -p pkg
           gem build audio_cpp.gemspec --output pkg/audio_cpp.gem
           tar -xOf pkg/audio_cpp.gem data.tar.gz | tar -tz
 
@@ -89,14 +90,17 @@ jobs:
       - name: Pinned audio.cpp commit
         id: pin
         working-directory: .
-        run: ruby -r ./ext/audio_cpp/builder -e 'puts "commit=#{AudioCppBuild::COMMIT}"' >> "$GITHUB_OUTPUT"
+        run: |
+          ruby -r ./ext/audio_cpp/builder -e 'puts "commit=#{AudioCppBuild::COMMIT}"' >> "$GITHUB_OUTPUT"
+          # cache keys may not contain commas
+          echo "models=${AUDIOCPP_MODELS//,/-}" >> "$GITHUB_OUTPUT"
 
       - name: Cache libaudiocpp
         id: lib
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: lib/audio_cpp/native
-          key: libaudiocpp-demo-${{ runner.os }}-${{ runner.arch }}-${{ steps.pin.outputs.commit }}-${{ env.AUDIOCPP_MODELS }}-portable-${{ hashFiles('ext/audio_cpp/builder.rb') }}
+          key: libaudiocpp-demo-${{ runner.os }}-${{ runner.arch }}-${{ steps.pin.outputs.commit }}-${{ steps.pin.outputs.models }}-portable-${{ hashFiles('ext/audio_cpp/builder.rb') }}
 
       - name: Build libaudiocpp
         if: steps.lib.outputs.cache-hit != 'true'
