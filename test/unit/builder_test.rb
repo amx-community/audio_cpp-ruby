@@ -29,4 +29,29 @@ class BuilderTest < Minitest::Test
       assert_equal "library", File.read(path)
     end
   end
+
+  # A ref that moved past the pin is refused, and the message says how to build it anyway.
+  def test_a_ref_off_the_pin_is_refused_with_a_hint
+    Dir.mktmpdir do |dir|
+      repo = File.join(dir, "upstream")
+      git = ->(*args) { system("git", "-C", repo, *args, out: File::NULL, err: File::NULL) || flunk("git #{args.join(" ")}") }
+      FileUtils.mkdir_p(repo)
+      git.call("init", "--quiet", "--initial-branch=main")
+      File.write(File.join(repo, "README"), "x")
+      git.call("add", "README")
+      git.call("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "-m", "x")
+      actual = `git -C #{repo.shellescape} rev-parse HEAD`.strip
+
+      builder = AudioCppBuild::Builder.new(install_dir: File.join(dir, "native"), work_dir: File.join(dir, "work"),
+        env: {"AUDIOCPP_GIT_URL" => repo, "AUDIOCPP_GIT_REF" => "main"}, out: StringIO.new)
+      error = assert_raises(AudioCppBuild::BuildError) { builder.send(:fetch) }
+      assert_includes error.message, "expected #{AudioCppBuild::COMMIT}"
+      assert_includes error.message, "also set AUDIOCPP_COMMIT=#{actual}"
+
+      builder = AudioCppBuild::Builder.new(install_dir: File.join(dir, "native"), work_dir: File.join(dir, "work"),
+        env: {"AUDIOCPP_GIT_URL" => repo, "AUDIOCPP_GIT_REF" => "main", "AUDIOCPP_COMMIT" => "0" * 40}, out: StringIO.new)
+      error = assert_raises(AudioCppBuild::BuildError) { builder.send(:fetch) }
+      assert_includes error.message, "check that AUDIOCPP_GIT_REF and AUDIOCPP_COMMIT name the same commit"
+    end
+  end
 end

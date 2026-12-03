@@ -114,7 +114,12 @@ module AudioCppBuild
       sh "git", "-C", source, "-c", "advice.detachedHead=false", "checkout", "--quiet", "FETCH_HEAD"
       actual = head(source)
       unless actual == commit
-        raise BuildError, "audio.cpp #{ref} from #{url} is #{actual}, expected #{commit}; refusing to build it"
+        hint = if @env.key?("AUDIOCPP_COMMIT")
+          "check that AUDIOCPP_GIT_REF and AUDIOCPP_COMMIT name the same commit"
+        else
+          "this gem version is tested with #{commit}; to build #{actual} anyway, also set AUDIOCPP_COMMIT=#{actual}"
+        end
+        raise BuildError, "audio.cpp #{ref} from #{url} is #{actual}, expected #{commit}; refusing to build it (#{hint})"
       end
 
       log "audio.cpp verified at #{commit}"
