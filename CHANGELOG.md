@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+- First version: FFI bindings to every function of audio.cpp's C API (ABI 0.4), with an ABI check at load.
+- `AudioCpp::Model`, `Session`, `Stream`: block forms, `#close`, GC finalizers without double frees; native calls serialised per model; long calls release the GVL.
+- `Session#transcribe`, `#diarize`, `#synthesize`, `#run`, `#stream`, `#stream_audio`; results as plain Ruby values (`Result`, `Event`, `Word`, `Segment`, `SpeakerTurn`, `Artifact`).
+- `AudioCpp::Speakers.assign`: words of a transcript to the speakers of a diarization.
+- `AudioCpp::Models`: pinned, SHA-256-checked, resumable downloads of the tested GGUFs.
+- `examples/rails_demo`: a Rails 8 demo app (not part of the gem).
+- Pure-Ruby WAV reader and writer (16-bit PCM, 32-bit float) and a linear resampler.
+- The gem builds libaudiocpp at install time from audio.cpp `amx-2026-12-02-97bf100` (`dd52d2f`), SHA-verified; `AUDIOCPP_LIB` skips the build.

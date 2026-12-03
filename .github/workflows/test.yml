@@ -1,0 +1,129 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: unit (${{ matrix.os }}, Ruby ${{ matrix.ruby }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            ruby: "3.1"
+          - os: ubuntu-latest
+            ruby: "3.4"
+          - os: macos-latest
+            ruby: "3.4"
+    env:
+      # The unit tests need the C API, not model families; "core" keeps the
+      # build short. Portable kernels, because the cache may land on another CPU.
+      AUDIOCPP_MODELS: core
+      AUDIOCPP_NATIVE: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+
+      - name: Pinned audio.cpp commit
+        id: pin
+        run: ruby -r ./ext/audio_cpp/builder -e 'puts "commit=#{AudioCppBuild::COMMIT}"' >> "$GITHUB_OUTPUT"
+
+      - name: Cache libaudiocpp
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: lib/audio_cpp/native
+          key: libaudiocpp-${{ runner.os }}-${{ runner.arch }}-${{ steps.pin.outputs.commit }}-core-portable-${{ hashFiles('ext/audio_cpp/builder.rb') }}
+
+      - name: Build libaudiocpp
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: bundle exec rake compile
+
+      - name: Unit tests
+        run: bundle exec rake test
+
+      - name: Lint
+        if: matrix.os == 'ubuntu-latest' && matrix.ruby == '3.4'
+        run: bundle exec rake standard
+
+      - name: Package
+        if: matrix.os == 'ubuntu-latest' && matrix.ruby == '3.4'
+        run: |
+          gem build audio_cpp.gemspec --output pkg/audio_cpp.gem
+          tar -xOf pkg/audio_cpp.gem data.tar.gz | tar -tz
+
+  demo:
+    name: Rails demo (system tests)
+    runs-on: ubuntu-latest
+    env:
+      AUDIOCPP_MODELS: gigaam_asr,nemotron_3_diar,gigaedge_tts
+      AUDIOCPP_NATIVE: "0"
+      AUDIO_CPP_TEST_ASSETS: ${{ github.workspace }}/tmp/assets
+    defaults:
+      run:
+        working-directory: examples/rails_demo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+          working-directory: examples/rails_demo
+
+      - name: Pinned audio.cpp commit
+        id: pin
+        working-directory: .
+        run: ruby -r ./ext/audio_cpp/builder -e 'puts "commit=#{AudioCppBuild::COMMIT}"' >> "$GITHUB_OUTPUT"
+
+      - name: Cache libaudiocpp
+        id: lib
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: lib/audio_cpp/native
+          key: libaudiocpp-demo-${{ runner.os }}-${{ runner.arch }}-${{ steps.pin.outputs.commit }}-${{ env.AUDIOCPP_MODELS }}-portable-${{ hashFiles('ext/audio_cpp/builder.rb') }}
+
+      - name: Build libaudiocpp
+        if: steps.lib.outputs.cache-hit != 'true'
+        working-directory: .
+        run: |
+          ruby -r ./ext/audio_cpp/builder -e 'AudioCppBuild::Builder.new(install_dir: "lib/audio_cpp/native", work_dir: "tmp/build").run'
+
+      # The pinned revisions and SHA-256 sums live in lib/audio_cpp/models.rb.
+      - name: Cache models
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: examples/rails_demo/storage/models
+          key: demo-models-${{ hashFiles('lib/audio_cpp/models.rb') }}
+
+      - name: ffmpeg and test clips
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          mkdir -p "$AUDIO_CPP_TEST_ASSETS"
+          for clip in sample_16k.wav four_speaker_short.wav; do
+            curl -fsSL -o "$AUDIO_CPP_TEST_ASSETS/$clip" \
+              "https://raw.githubusercontent.com/amx-community/audio.cpp/${{ steps.pin.outputs.commit }}/assets/resources/$clip"
+          done
+
+      - name: Models
+        run: bin/rails audio_cpp:models:fetch
+
+      - name: System tests
+        run: |
+          bin/rails db:test:prepare
+          bin/rails test:system

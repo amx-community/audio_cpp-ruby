@@ -1,0 +1,10 @@
+/pkg/
+/tmp/
+/vendor/
+/.bundle/
+/Gemfile.lock
+/lib/audio_cpp/native/
+/ext/audio_cpp/tmp/
+/ext/audio_cpp/Makefile
+/ext/audio_cpp/mkmf.log
+*.gem
