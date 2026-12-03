@@ -8,3 +8,7 @@
 /ext/audio_cpp/Makefile
 /ext/audio_cpp/mkmf.log
 *.gem
+
+# examples/round_trip.rb run from the repo root
+/models/
+/demo.wav
